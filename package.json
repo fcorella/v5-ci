@@ -1,0 +1,18 @@
+{
+    "type": "module",
+    "name": "v5-ci",
+    "version": "1.0.0",
+    "description": "Plays the role of edge server of RSTA data center",
+    "main": "demo-3950.mjs",
+    "author": "Francisco Corella (https://pomcor.com)",
+    "license": "ISC",
+    "dependencies": {
+        "axios": "^1.16.1",
+        "body-parser": "^2.2.2",
+        "cbor-js": "^0.1.0",
+        "cbor-x": "^1.6.4",
+        "express": "^5.2.1",
+        "express-handlebars": "^8.0.3",
+        "pjcl": "^1.0.1"
+    }
+}

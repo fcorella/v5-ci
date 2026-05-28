@@ -1,0 +1,39 @@
+<script type="module">
+
+import {
+    jsonUtilsHex2String_four_spaces
+} from "/json-utils.js"; // must be an absolute url because root parameters change the current URL
+
+const retrievalToken = "{{retrievalToken}}";
+const attributes_hex = "{{attributes_hex}}";
+
+const attributes_string_four_spaces = jsonUtilsHex2String_four_spaces(attributes_hex);
+const attributes_without_the_curly_brackets = attributes_string_four_spaces.replace(/^{\n|\n}$/g, '');
+const attributesDiv = document.querySelector("#attributes_div");
+attributesDiv.innerHTML = "<pre>" + attributes_without_the_curly_brackets + "</pre>";
+
+const retrievalToken_elt = document.getElementById("retrievalToken");
+retrievalToken_elt.value = retrievalToken;
+const attributes_elt = document.getElementById("attributes");
+attributes_elt.value = attributes_hex;
+</script>
+
+<h1>Consent to issue the credential</h1>
+
+<h2>Attributes</h2>
+
+<p> A credential will be issued to your browser with the following attributes: </p>
+
+<div id="attributes_div"></div>
+
+<p> Proceed? </p>
+
+<form action="/issuance-request-confirmation" method="post">
+    <input type="hidden" name="retrievalToken" id="retrievalToken">
+    <input type="hidden" name="attributes" id="attributes">
+    <input type="submit" value="Continue">
+    &nbsp; &nbsp;
+    <input type="button" value="Cancel" onclick="location.href='/driver-home-page.html'">
+</form>
+
+<p><a href="/">Go to your home page</a></p>

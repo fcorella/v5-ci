@@ -1,0 +1,49 @@
+<script type="module">
+import {
+    jsonUtilsHex2String_four_spaces
+} from "./json-utils.js";
+
+const retrievalToken = "{{retrievalToken}}";
+const credentialAttributes_hex = "{{credentialAttributes_hex}}";
+const domainDesignation = "{{domainDesignation}}";
+const credRequest_hex = "{{credRequest_hex}}";
+
+const attributes_string_four_spaces = jsonUtilsHex2String_four_spaces(credentialAttributes_hex);
+const attributes_without_the_curly_brackets = attributes_string_four_spaces.replace(/^{\n|\n}$/g, '');
+const attributesDiv = document.querySelector("#attributes_div");
+attributesDiv.innerHTML = "<pre>" + attributes_without_the_curly_brackets + "</pre>";
+
+const retrievalToken_elt = document.getElementById("retrievalToken");
+retrievalToken_elt.value = retrievalToken;
+const credentialAttributes_elt = document.getElementById("credentialAttributes");
+credentialAttributes_elt.value = credentialAttributes_hex;
+const domainDesignation_elt = document.getElementById("domainDesignation");
+domainDesignation_elt.value = domainDesignation;
+const credRequest_elt = document.getElementById("credRequest");
+credRequest_elt.value = credRequest_hex;
+
+</script>
+
+<h1>Consent to issue a credential replica</h1>
+
+<p>A request has been received from the relying party
+{{domainDesignation}} to present your driver's license credential.
+There is no credential in this instance of your browser, but there is
+a replication passkey that has been validated and can be used to
+authenticate this browser instance and create a replica.  </p>
+
+<p>Your credential has the following attributes:  </p>
+
+<div id="attributes_div"></div>
+
+<p>Do you agree to create a replica with those same attributes?  </p>
+
+<form action="/replication-consent-granted" method="post">
+    <input type="hidden" name="retrievalToken" id="retrievalToken">
+    <input type="hidden" name="credentialAttributes" id="credentialAttributes">
+    <input type="hidden" name="domainDesignation" id="domainDesignation">
+    <input type="hidden" name="credRequest" id="credRequest">
+    <input type="submit" value="Yes">
+    &nbsp; &nbsp;
+    <input type="button" value="No" onclick="location.href='/replication-consent-denied.html'">
+</form>

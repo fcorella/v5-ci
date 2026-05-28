@@ -1,0 +1,140 @@
+<script type="module">
+import {
+    jsonUtilsHex2String_four_spaces,
+    jsonUtilsHex2Object,
+    jsonUtilsObject2Hex,
+    jsonUtilsObject2String_four_spaces,
+    jsonUtilsObject2BitArray
+} from "./json-utils.js";
+import {
+    pjclHex2ByteArray,
+    pjclByteArray2Hex,
+    pjclHex2BigInt,
+    pjclBigInt2Hex,
+    pjclCurve_P256,
+    pjclECDSASignMsg
+} from "./pjcl-with-argument-checking.js";
+
+localStorage["cert_hex"] = "{{fdCert_hex}}";
+localStorage["chain_hex"] = "{{fdChain_hex}}";
+localStorage["sdCert_hex"] = "{{sdCert_hex}}";
+localStorage["sdChain_hex"] = "{{sdChain_hex}}";
+
+const domainDesignation = "{{domainDesignation}}";
+const sessionId = "{{sessionId}}";
+const credType = "{{credType}}";
+const attrs_hex = "{{attrs_hex}}";
+const attrs_object = (attrs_hex == "") ? [] : jsonUtilsHex2Object(attrs_hex);  
+const challenge_hex = "{{challenge_hex}}";
+const callbackEndpoint = "{{callbackEndpoint}}";
+
+const toBeSigned_object = {
+    challenge_hex,
+    callbackEndpoint
+};
+const toBeSigned = jsonUtilsObject2BitArray(toBeSigned_object);
+const privKey_d_hex = localStorage["privKey_d_hex"];
+const privKey_d = pjclHex2BigInt(privKey_d_hex);
+const signature = pjclECDSASignMsg(localStorage,pjclCurve_P256,privKey_d,toBeSigned);
+const r_hex = pjclBigInt2Hex(signature.r);
+const s_hex = pjclBigInt2Hex(signature.s);
+
+let cert_hex;
+let chain_hex;
+if (credType == "fullDisclosure") {
+    cert_hex = localStorage["cert_hex"];
+    chain_hex = localStorage["chain_hex"];
+}
+else { // selectiveDisclosure
+    cert_hex = localStorage["sdCert_hex"];
+    chain_hex = localStorage["sdChain_hex"];
+};
+
+const consent_elt = document.getElementById("consent");
+
+if (credType == "fullDisclosure") {
+    consent_elt.innerHTML =
+        "<p>Do you agree to present the replica " +
+        "to the relying party {{domainDesignation}}?  </p>";
+}
+else if (attrs_hex == "") {
+    consent_elt.innerHTML =
+        "<p>Do you agree to present the replica " +
+        "to the relying party {{domainDesignation}}, without disclosing any attributes?  </p>";
+}
+else {
+    let wantedAttrs_object = {};
+    // removing unwanted attributes from the certificate
+    const cert_object = jsonUtilsHex2Object(cert_hex);
+    cert_object.saltedAttributesWithDigests.forEach(saltedAttributeWithDigest => {
+        if (!attrs_object.includes(saltedAttributeWithDigest.saltedAttribute.name)) {
+            delete saltedAttributeWithDigest.saltedAttribute;
+        }
+        else {
+            const wantedAttrName = saltedAttributeWithDigest.saltedAttribute.name;
+            const wantedAttrValue = saltedAttributeWithDigest.saltedAttribute.value;
+            wantedAttrs_object[wantedAttrName] = wantedAttrValue;
+    }});
+    // unwanted attributes have been removed from cert_object
+    // and remaining attributes have been added to wantedAttrs_object
+    cert_hex = jsonUtilsObject2Hex(cert_object); // cert_hex now reflects the cert_object mutation
+    if (Object.keys(wantedAttrs_object).length === 0) {
+        consent_elt.innerHTML =
+            "<p>Do you agree to present the replica " +
+            "to the relying party {{domainDesignation}}, without disclosing any attributes?  </p>";
+    }
+    else {
+        const wantedAttrs_string_four_spaces = jsonUtilsObject2String_four_spaces(wantedAttrs_object);
+        const wantedAttr_without_the_curly_brackets = wantedAttrs_string_four_spaces.replace(/^{\n|\n}$/g, '');
+        consent_elt.innerHTML =
+            "<p>The relying party {{domainDesignation}} " +
+            "has asked for the following attributes of your driver's license credential:</p>" +
+            "<p><pre>" +
+            wantedAttr_without_the_curly_brackets +
+            "</pre></p>" +
+            "<p>Do you want to present the replica with these attributes?</p>";
+    };
+};
+
+(async (url, scope) => {
+    if ('serviceWorker' in navigator) {
+	try {
+  	    const registration = await navigator.serviceWorker.register(url, {scope: scope, type: "module"});
+	} catch (error) {
+            console.error(`Registration of sw.js failed with ${error}`);
+	}
+    }
+})("sw.js", "cred-request");
+
+document.getElementById("sessionId").value = "{{sessionId}}";
+document.getElementById("r_hex").value = r_hex;
+document.getElementById("s_hex").value = s_hex;
+document.getElementById("cert_hex").value = cert_hex;
+document.getElementById("chain_hex").value = chain_hex;
+
+document.addEventListener('DOMContentLoaded', function() {
+  const form = document.getElementById('form');
+  const yesButton = document.getElementById('yesButton');
+  yesButton.addEventListener('click', function() {
+    form.submit();
+  });
+});
+
+</script>
+
+<h1>Consent to present the credential replica</h1>
+
+<p>A credential replica has been successfully created.  </p>
+
+<div id="consent"></div>
+
+<form id="form" method="post" action="{{callbackEndpoint}}">
+<input type="hidden" name="sessionId" id="sessionId">
+<input type="hidden" name="r_hex" id="r_hex">
+<input type="hidden" name="s_hex" id="s_hex">
+<input type="hidden" name="cert_hex" id="cert_hex">
+<input type="hidden" name="chain_hex" id="chain_hex">
+<input type="button" id="yesButton" value="Yes">
+&nbsp; &nbsp;
+<input type="button" id="cancelButton" value="Cancel" onclick="location.href='/consent-denied.html'">
+</form>

@@ -1,0 +1,94 @@
+<script type="module">
+import {
+    pjclHex2ByteArray,
+    pjclHex2BitArray,
+    pjclByteArray2Hex,
+    pjclBigInt2Hex,
+    pjclRBG128InstantiateOrReseed,
+    pjclCurve_P256,
+    pjclECDSAGenKeyPair,
+    pjclECDSASignMsg
+} from "./pjcl.js";
+import { pjclBrowserEntropy128Bits } from "./browser-entropy.js";
+import {
+    jsonUtilsHex2Object,
+    jsonUtilsObject2Hex,
+    jsonUtilsObject2BitArray
+} from './json-utils.js';
+
+// the following function is derived from:
+// https://stackoverflow.com/questions/133925/javascript-post-request-like-a-form-submit
+function post(path, params) {
+    const form = document.createElement("form");
+    form.setAttribute("method", "post");
+    form.setAttribute("action", path);
+    for(let key in params) {
+        if(params.hasOwnProperty(key)) {
+            const hiddenField = document.createElement("input");
+            hiddenField.setAttribute("type", "hidden");
+            hiddenField.setAttribute("name", key);
+            hiddenField.setAttribute("value", params[key]);
+            form.appendChild(hiddenField);
+        }
+    }
+    document.body.appendChild(form);
+    // form.submit();
+    window.onload = function () { form.submit(); }; // to bypass the Firefox bug
+}
+
+const retrievalToken = "{{retrievalToken}}";
+const attributes_hex = "{{attributes_hex}}";
+const domainDesignation = "{{domainDesignation}}";
+const credRequest_hex = "{{credRequest_hex}}";
+const serverEntropy = "{{entropyHex}}";
+
+const attributes_object = jsonUtilsHex2Object(attributes_hex);
+
+const browser_bits = pjclBrowserEntropy128Bits();
+const server_bits = pjclHex2BitArray(serverEntropy);
+const entropy = pjclBrowserEntropy128Bits().concat(pjclHex2BitArray(serverEntropy));
+pjclRBG128InstantiateOrReseed(localStorage,entropy);
+
+const subjectKeyPair = pjclECDSAGenKeyPair(localStorage,pjclCurve_P256);
+
+const privKey_d_hex = pjclBigInt2Hex(subjectKeyPair.d);
+localStorage["privKey_d_hex"] = privKey_d_hex;
+
+const Q_x_hex = pjclBigInt2Hex(subjectKeyPair.Q.x);
+const Q_y_hex = pjclBigInt2Hex(subjectKeyPair.Q.y);
+
+const unsignedCSR_object = {
+    retrievalToken,
+    attributes: attributes_object,
+    subjectPubKey: {
+        Q_x_hex,
+	Q_y_hex
+    }
+};
+const unsignedCSR = jsonUtilsObject2BitArray(unsignedCSR_object);
+const signatureBySubject = pjclECDSASignMsg(localStorage,pjclCurve_P256,subjectKeyPair.d,unsignedCSR);
+const r_hex = pjclBigInt2Hex(signatureBySubject.r);
+const s_hex = pjclBigInt2Hex(signatureBySubject.s);
+
+// attributes omitted from the signed version, forcing the internal server to retrieve them
+const signedCSR_object = {
+    retrievalToken,
+    // attributes: attributes_object,
+    subjectPubKey: { 
+	Q_x_hex,
+	Q_y_hex
+    },
+    signatureBySubject: {
+	r_hex,
+	s_hex
+    }
+};
+const signedCSR_hex = jsonUtilsObject2Hex(signedCSR_object);
+
+post("/replica-signing-request", {
+    signedCSR_hex,
+    domainDesignation,
+    credRequest_hex
+});
+
+</script>

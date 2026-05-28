@@ -1,0 +1,36 @@
+<script>
+function cleanUp() {
+    localStorage.removeItem("privKey_d_hex");
+    localStorage.removeItem("cert_hex");
+    localStorage.removeItem("chain_hex");
+    localStorage.removeItem("sdCert_hex");
+    localStorage.removeItem("sdChain_hex");
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for (let registration of registrations) {
+          registration.unregister();
+        }
+	document.getElementById("acknowledgement").innerHTML = "Clean-up done.";
+      });
+    }
+}
+</script>
+
+<h1>Driver's home page</h1>
+
+<p> To obtain a credential you must first go to the <a
+href="https://v5-ci-admin.pomcor.com">administrator's home page</a>
+and play the role of RSTA administrator.  You will then be able to
+scan a QR code to be issued a credential to your mobile browser or
+click on a link in a webmail to be issued a credential to the browser
+where you open the webmail.  A service worker will be registered with
+to intercept credential presentation requests sent to your brower.
+</p>
+
+<p>
+Here you can clean up if you want to start from scratch, by:
+</p>
+<ul>
+<li><a href="#" onclick="cleanUp(); return false;">Deleting your credential and unregistering the service worker</a></li>
+</ul>
+<p id="acknowledgement"></p>
